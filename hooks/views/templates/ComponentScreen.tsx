@@ -20,6 +20,8 @@ import { EventLogBox, LogHead } from '../organisms/EventLog'
 import { TurnBox } from '../organisms/TurnBox'
 import { TurnEntry } from '../organisms/TurnEntry'
 import { UseTable } from '../organisms/UseTable'
+import { FileTable } from '../organisms/FileTable'
+import { filesOf } from '../../digest/files'
 import { Lane, Waterfall } from '../organisms/Waterfall'
 import { G, S, SPACE, T } from '../palette'
 import { beatOf } from '../sweep'
@@ -136,6 +138,7 @@ export function ComponentScreen({ ui, width, rowWidth, version, tabs, frame, spi
       {entry('ContextGrid', 'The whole window, a square to each hundredth, beside its key.', <ContextGrid ui={ui} gridKey="catalog-grid" squares={squares} groups={groups} keyWidth={Math.max(24, Math.min(44, rowWidth - 22))} windowMax={243000} grid={243000} onOpen={() => idle} />)}
       {entry('CostTable', 'What the list price went on, by model and by agent.', <CostTable ui={ui} nameWidth={costName} sessionUsd={2.8} byModel={byModel} byAgent={byAgent} />)}
       {entry('ComboTable', 'What each model and effort did a turn.', <ComboTable ui={ui} combos={combos} indent={0} rowWidth={rowWidth} />)}
+      {entry('FileTable', "The files the Reads read, each opening to the ranges of lines it was read at.", <FileTable ui={ui} files={filesOf([...events, { ts: '2026-01-01T09:00:06.000Z', who: 'main', depth: 0, kind: 'tool', name: 'Read', o: 40, i: 600, file: { path: 'src/sample.ts', start: 40, lines: 20 } }, { ts: '2026-01-01T09:00:07.000Z', who: 'main', depth: 0, kind: 'tool', name: 'Read', o: 40, i: 600, file: { path: 'src/sample.ts', start: 40, lines: 20 } }, { ts: '2026-01-01T09:00:08.000Z', who: 'main', depth: 0, kind: 'tool', name: 'Read', o: 30, i: 900, file: { path: 'docs/notes.md', start: 1, lines: 64 } }])} rowWidth={rowWidth} isOpen={() => beat % 2 === 0} onToggle={() => idle} pageOf={(_, total) => ({ shown: total })} />)}
       {entry('UseTable', 'What an agent used of one kind, by where each is defined.', <UseTable ui={ui} listKey="catalog-use" title="Tools" color={undefined} rows={uses} indent={0} nameWidth={28} pageOf={(_, total) => ({ shown: total })} />)}
       {entry('Compactions', 'Each compaction, from what to what and what it dropped.', <Compactions ui={ui} indent={0} shown={compactions} onOpen={() => idle} />)}
       {entry('LogHead · EventLogBox', "The columns of the log, and the main page's box of its newest events.", <LogHead ui={ui} actionWidth={lineW} />, stage(11, <EventLogBox ui={ui} width={rowWidth} actionWidth={Math.max(10, lineW - SPACE.indent - 4)} onRestart={() => idle} log={events} onAll={idle} isOpen={beat % 2 === 0} onToggle={idle} />))}

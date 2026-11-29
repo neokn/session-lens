@@ -464,7 +464,7 @@ test('a row of tiles keeps the inset before it spends room on the whole sequence
 const BAND = {
   plugin: 'session-lens',
   component: 'AbovePrompt',
-  props: { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 80, scroll: { offset: 0, bodyRows: 20 }, view: {} },
+  props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 20, bodyColumns: 80, scroll: { offset: 0, bodyRows: 20 }, view: {} },
 } as const
 
 // Above the prompt, the window as the pane draws it: the line, then the bar, with the pane shut; a press opens the pane.

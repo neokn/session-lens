@@ -25,6 +25,20 @@ export const fit = (s: string, w: number) => {
 }
 export const left = (s: string, w: number) => ' '.repeat(Math.max(0, w - width(s))) + spaced(s)
 export const cut = (s: string, w: number) => (width(s) <= w ? spaced(s) : `${fit(s, w - 1).trimEnd()}…`)
+// Cut from the start, for a path: its end, the file's name, is what tells it apart.
+export const cutStart = (s: string, w: number) => {
+  if (width(s) <= w) return spaced(s)
+  const chars = [...spaced(s)]
+  let out = ''
+  let n = 0
+  for (let i = chars.length - 1; i >= 0; i--) {
+    const ch = chars[i] ?? ''
+    if (n + cells(ch) > w - 1) break
+    out = ch + out
+    n += cells(ch)
+  }
+  return `…${out}`
+}
 // A prompt is shown up to 80 cells, wherever it appears.
 export const prompt = (s: string) => cut(s, 80)
 

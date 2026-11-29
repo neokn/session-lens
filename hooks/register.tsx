@@ -6,6 +6,7 @@ import { agentTreeOf, fed } from './digest/agents'
 import { chatPartsOf, subPartsOf } from './digest/context'
 import { byCost, costModelOf, ledgerOf, spendsOf, sumKinds } from './digest/cost'
 import { eventGroupsOf, type EventGroup, KIND_FILTERS, type KindFilter, pickEvents, type WhoFilter } from './digest/events'
+import { filesOf } from './digest/files'
 import { forecast, forecastInputs } from './digest/forecast'
 import { estimateTokens, noChat, same } from './digest/record'
 import { clean, cleaned } from './digest/text'
@@ -1310,6 +1311,10 @@ export const register: Register = on => {
       const groupKey = (g: EventGroup) => (g.after === undefined ? `log-t-${g.turn}` : `log-t-${g.turn}-${g.after}`)
       const startsOpen = (g: EventGroup) => (g.after ?? g.turn) === newestTurn
       const setTurnsOpen = (isOn: boolean) => () => update($, openNodes, m => ({ ...m, ...Object.fromEntries(logGroups.map(g => [groupKey(g), isOn])) }))
+      // Under `files` the Reads are drawn by file, every file closed at first; Expand all opens the files.
+      const fileList = fKind === 'files' ? filesOf(picked) : []
+      const fileKey = (path: string) => `log-file-${path}`
+      const setFilesOpen = (isOn: boolean) => () => update($, openNodes, m => ({ ...m, ...Object.fromEntries(fileList.map(f => [fileKey(f.path), isOn])) }))
       const openRestart = (c: Compaction, key: string) => openCompact(c, `cmp:${pageOf === 'log' ? 'log' : 'main'}:${key}`)
       // What a compaction left in the window: the summary it wrote, the messages it kept, the files it pointed back to, and the
       // rest, which is what every request carries anyway (system prompt, tools) and the reminders the harness attaches again.
@@ -1343,7 +1348,8 @@ export const register: Register = on => {
               ...stepsOf(key, g.rows.length),
             }
           })}
-          onExpand={logGroups.length > 1 ? setTurnsOpen : undefined}
+          files={{ files: fileList, isOpen: key => open[key] ?? false, onToggle: key => () => update($, openNodes, m => ({ ...m, [key]: !(m[key] ?? false) })), pageOf: listPage }}
+          onExpand={fKind === 'files' ? (fileList.length > 0 ? setFilesOpen : undefined) : logGroups.length > 1 ? setTurnsOpen : undefined}
           {...stepsOf('log-turns', logGroups.length)}
           onBack={go(null)}
         />

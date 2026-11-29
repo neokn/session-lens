@@ -12,17 +12,20 @@ import { type BashWindow, type ChildLink, guessChildren, readChildren, sessionsD
 
 // What jq keeps of each line of a session record: sizes and names, and of the text only a short line for the event log:
 // what each tool call was given, the first line of what came back, the start of each reply. Besides what was said it keeps what the
-// harness attached (reminders, listings) and the slash commands that ran, which the record stores outside the conversation. An image in a tool's result is
+// harness attached (reminders, listings) and the slash commands that ran. A Read keeps its whole path (`fp`), and its
+// result the lines it came back with (`fl`: the first, how many, of how many); a record row holds one tool result, which the record stores outside the conversation. An image in a tool's result is
 // counted as about 3k tokens (12000 characters), not as the base64 text it is stored as. A 59 MB record comes out
 // around 4 MB, which no one command may print over 4 MiB of, so a record is read in slices (see `rowsOf`).
 const FILTER = `
 (select(.type=="assistant" or .type=="user")
  | {t:.type, id:(.message.id // null), ts:(.timestamp // null), o:(.origin.kind // null), meta:((.isMeta // false) or (.isCompactSummary // false)), cs:(.isCompactSummary // false), ef:(.effort // null), md:(.message.model // null), sc:(.toolUseResult | if type=="object" then .searchCount else null end // null), bg:(.toolUseResult | if type=="object" then .backgroundTaskId else null end // null), su:(.sourceToolUseID // null),
+   fl:(.toolUseResult | if type=="object" and ((.file|type)=="object") and (.file.startLine != null) then {s:.file.startLine,n:(.file.numLines // 0),t:(.file.totalLines // null)} else null end),
    pv:(if .type=="user" and ((.origin.kind // "human")=="human") and ((.isMeta // false)|not) and ((.isCompactSummary // false)|not) then ((.message.content | if type=="string" then . else ([.[]|select(.type=="text")|.text]|join(" ")) end) | .[0:80]) else null end),
    u:(if .message.usage then {i:.message.usage.input_tokens,o:.message.usage.output_tokens,cr:.message.usage.cache_read_input_tokens,cw:.message.usage.cache_creation_input_tokens,c1:(.message.usage.cache_creation.ephemeral_1h_input_tokens // 0),th:(.message.usage.output_tokens_details.thinking_tokens // null),
       ad:[(.message.usage.iterations // [])[] | select(.type=="advisor_message") | {i:(.input_tokens // 0),o:(.output_tokens // 0),cr:(.cache_read_input_tokens // 0),cw:(.cache_creation_input_tokens // 0),c1:(.cache_creation.ephemeral_1h_input_tokens // 0),md:(.model // null)}]} else null end),
    c:[ (.message.content | if type=="array" then .[] else {type:"text",text:.} end)
        | if .type=="tool_use" then {k:"use",id,name,n:(.input|tostring|length),sk:(.input.skill // null),pl:((.input.prompt // "")|length),ds:(if .name=="Bash" then ((.input.description // "") | tostring | gsub("\\\\s+";" ") | .[0:80]) else null end),tk:(if .name=="TaskStop" or .name=="KillShell" then (.input.task_id // .input.shell_id // null) else null end),
+           fp:(if .name=="Read" then (.input.file_path // null) else null end),
            d:(.name as $nm | .input | if $nm=="Skill" then (.args // "") else (.command // .file_path // .notebook_path // .pattern // .query // .url // .description // .prompt // .message // tostring) end | tostring | gsub("\\\\s+";" ") | .[0:80])}
          elif .type=="tool_result" then {k:"res",id:.tool_use_id,n:(.content | if type=="array" then (map(if .type=="image" then 12000 elif .type=="text" then (.text|length) else (tostring|length) end) | add // 0) else (tostring|length) end),e:(.is_error // false),
            r:(.content | if type=="array" then ([.[]|select(.type=="text")|.text]|join("\\n")) elif type=="string" then . else "" end | [splits("\\n")|select(test("\\\\S"))][0] // "" | gsub("\\\\s+";" ") | .[0:80])}
