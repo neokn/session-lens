@@ -295,7 +295,9 @@ test('/autocompact-tuning writes only what the dialog chose', async (...args) =>
   let answer = 'Global: 240K, and Opus 270K (others use Global) (Recommended)'
   const asked: string[][] = []
   const questions: string[] = []
-  on('tool.call', { tool: 'AskUserQuestion' }, (_, e) => {
+  // The tool is told apart in the hook, not by a matcher: a matcher on `tool` is checked against every tool's input, past what tsc instantiates (TS2589).
+  on('tool.call', (_, e, next) => {
+    if (e.tool !== 'AskUserQuestion') return next(e)
     const q = e.questions[0]
     questions.push(q?.question ?? '')
     asked.push(q?.options.map(o => o.label) ?? [])

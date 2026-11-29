@@ -3,7 +3,9 @@ import { SEARCH_USD, usdOf } from './cost'
 
 // The record's rows as jq leaves them, and what one agent's rows add up to. Pure: it reads no file and calls no tool.
 
-export type Block = { k: string; sv?: boolean; id?: string; name?: string; n?: number; w?: number; sk?: string | null; pl?: number; e?: boolean; ts?: string | null; d?: string; r?: string; x?: string; ds?: string | null; tk?: string | null }
+export type Block = { k: string; sv?: boolean; id?: string; name?: string; n?: number; w?: number; sk?: string | null; pl?: number; e?: boolean; ts?: string | null; d?: string; r?: string; x?: string; ds?: string | null; tk?: string | null; fp?: string | null; fl?: FileLines | null }
+// The lines a Read came back with: the first (`s`), how many (`n`), and how many the file had (`t`).
+export type FileLines = { s: number; n: number; t?: number | null }
 export type Reply = { ts: string | null; o: number; x?: string }
 // `c1` is the share of `cw` written for an hour; `md` the model that served the request, which prices it.
 export type Step = { i: number; o: number; cr: number; cw: number; c1?: number; md?: string }
@@ -14,7 +16,7 @@ type Usage = Step & { th?: number | null; ad?: (Omit<Step, 'md'> & { md: string 
 // `fallback`: the safeguards moved the session to another model. `sent`: a request went out, on model `md`.
 // A hook's row: `at` its attachment type, `hn` the event and matcher (`PreToolUse:Bash`), `cmd` what ran, `ms` how long, `ec` its exit
 // code, `n` the length of what it handed the model, `r` the first line of what it said.
-export type Row = { t: 'user' | 'assistant' | 'attachment' | 'cmd' | 'compact' | 'hook' | 'tooldef' | 'cost' | 'fallback' | 'sent' | 'task'; bg?: string | null; tid?: string | null; tu?: string | null; tst?: string | null; st?: number | null; usd?: number | null; bm?: Record<string, number>; h?: string | null; at?: string | null; hn?: string | null; cmd?: string | null; ms?: number | null; ec?: number | null; r?: string | null; id: string | null; ts?: string | null; o?: string | null; meta?: boolean; ef?: string | number | null; md?: string | null; pv?: string | null; n?: number; names?: string[]; args?: string[]; tr?: string | null; pre?: number | null; post?: number | null; cs?: boolean; bu?: string | null; pu?: string[]; qp?: { x: string; n: number } | null; sc?: number | null; su?: string | null; u: Usage | null; c: Block[] }
+export type Row = { t: 'user' | 'assistant' | 'attachment' | 'cmd' | 'compact' | 'hook' | 'tooldef' | 'cost' | 'fallback' | 'sent' | 'task'; bg?: string | null; tid?: string | null; tu?: string | null; tst?: string | null; st?: number | null; usd?: number | null; bm?: Record<string, number>; h?: string | null; at?: string | null; hn?: string | null; cmd?: string | null; ms?: number | null; ec?: number | null; r?: string | null; id: string | null; ts?: string | null; o?: string | null; meta?: boolean; ef?: string | number | null; md?: string | null; pv?: string | null; n?: number; names?: string[]; args?: string[]; tr?: string | null; pre?: number | null; post?: number | null; cs?: boolean; bu?: string | null; pu?: string[]; qp?: { x: string; n: number } | null; sc?: number | null; su?: string | null; fl?: FileLines | null; u: Usage | null; c: Block[] }
 
 // Roughly 4 characters per token for ASCII, one per CJK / other wide character.
 export const est = (n: number, wide = 0) => Math.ceil((n - wide) / 4) + wide
@@ -209,7 +211,8 @@ export function scan(rows: Row[]) {
       for (const b of r.c) {
         if (b.k === 'res' && b.id) {
           // When it came back: with the call's own time, the stretch a Bash call ran.
-          results.set(b.id, { ...b, ts: r.ts })
+          // The lines a Read came back with are the row's: a row holds one result.
+          results.set(b.id, { ...b, ts: r.ts, ...(r.fl ? { fl: r.fl } : {}) })
           chat.toolTokens += est(b.n ?? 0)
           // A result is the call's: its size is counted under the tool that was called.
           put('tool', uses.get(b.id)?.name ?? '?', est(b.n ?? 0), 0)

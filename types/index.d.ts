@@ -214,7 +214,13 @@ export type Req = { who: string; depth: number; no?: number; label: string; star
  * `result` the first line of what came back, `isError` whether the tool reported a failure, `turn` the turn it belongs to.
  * `agent` is the id of who made a call, a reply, a switch or ran a hook (`main` for main); a hook's `ms` how long it ran, `src` where it is written (`user`, `project`, `local`, `plugin:<name>`, `?` when no source names it).
  * A compaction's `detail` is what set it off, `pre` the context before and `i` after, `restart` what the window restarted from. */
-export type EventRow = { ts: string; who: string; depth: number; kind: 'tool' | 'mcp' | 'skill' | 'agent' | 'reply' | 'prompt' | 'hook' | 'compact' | 'switch'; name: string; o: number; i?: number; detail?: string; result?: string; isError?: boolean; turn?: number; agent?: string; ms?: number; src?: string; pre?: number; restart?: Compaction }
+export type EventRow = { ts: string; who: string; depth: number; kind: 'tool' | 'mcp' | 'skill' | 'agent' | 'reply' | 'prompt' | 'hook' | 'compact' | 'switch'; name: string; o: number; i?: number; detail?: string; result?: string; isError?: boolean; turn?: number; agent?: string; ms?: number; src?: string; pre?: number; restart?: Compaction; file?: FileRead }
+
+/**
+ * What a Read read: the file, from the project folder or `~`, and the lines its result came back with, the first
+ * (`start`) and how many (`lines`). A result without line numbers (an image, a failed read, one still running) has neither.
+ */
+export type FileRead = { path: string; start?: number; lines?: number }
 
 /**
  * One compaction of the session, from its boundary in the record: what set it off, and the context before and after.
@@ -297,8 +303,8 @@ declare module 'claude-code' {
       /** How many rows a long list shows, by the list's key: it starts at a page and grows a page a press. */
       shownRows: Record<string, number>
       history: { status: 'pending' | 'ok' | 'no-jq' | 'error'; detail: string }
-      /** What the event log shows: whose actions, and which kind; 'tool' covers tool, MCP and skill, 'talk' prompts and replies, 'hook' the hooks that put something into the context, 'compact' the compactions. */
-      logFilter: { who: 'all' | 'main' | 'sub'; kind: 'all' | 'tool' | 'agent' | 'talk' | 'hook' | 'compact' }
+      /** What the event log shows: whose actions, and which kind; 'tool' covers tool, MCP and skill, 'talk' prompts and replies, 'hook' the hooks that put something into the context, 'compact' the compactions, 'files' the files Read read. */
+      logFilter: { who: 'all' | 'main' | 'sub'; kind: 'all' | 'tool' | 'agent' | 'talk' | 'hook' | 'compact' | 'files' }
       /** What fills the pane: the past turns, the whole event log, or null for the main page. */
       /** The compaction page's content, read when it opens. */
       restart: { uuid: string; status: 'pending' | 'ok' | 'error'; detail: string; data?: Restart } | null

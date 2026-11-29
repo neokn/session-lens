@@ -145,7 +145,10 @@ export function sessionOf({ rows, main, agents, metas, calls, childOf, cutOff, c
       const kind: EventRow['kind'] = name.startsWith('mcp__') ? 'mcp' : name === 'Skill' ? 'skill' : name === 'Agent' ? 'agent' : 'tool'
       const label = kind === 'skill' ? `Skill · ${u.sk ?? '?'}` : kind === 'agent' ? `Agent → ${metas[agentOfUse.get(useId) ?? '']?.agentType ?? '(not started)'}` : name
       const detail = short(kind === 'agent' ? (metas[agentOfUse.get(useId) ?? '']?.description ?? u.d) : u.d)
-      events.push({ ts: u.ts, who, agent, depth, kind, name: label, o: est(u.n ?? 0), i: res ? est(res.n ?? 0) : undefined, detail, result: short(res?.r), isError: res?.e || undefined })
+      // A Read names its file whole, and the lines its result came back with.
+      const at = u.fp ? (short(u.fp) ?? u.fp) : ''
+      const file = name === 'Read' && at ? { path: home && at.startsWith(`${home}/`) ? `~${at.slice(home.length)}` : at, ...(res?.fl ? { start: res.fl.s, lines: res.fl.n } : {}) } : undefined
+      events.push({ ts: u.ts, who, agent, depth, kind, name: label, o: est(u.n ?? 0), i: res ? est(res.n ?? 0) : undefined, detail, result: short(res?.r), isError: res?.e || undefined, ...(file ? { file } : {}) })
     }
     for (const r of replies) if (r.ts) events.push({ ts: r.ts, who, agent, depth, kind: 'reply', name: 'reply', o: r.o, detail: r.x || undefined })
     // A hook's own row, only for a hook that put something into the context: what a SessionStart or UserPromptSubmit hook
