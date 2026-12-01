@@ -1,0 +1,2 @@
+# Scripts run on Linux/macOS too: keep LF so the shebang works.
+scripts/* text eol=lf
